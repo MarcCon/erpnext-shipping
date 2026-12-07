@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ERPNext Shipping VERSION\n"
 "Report-Msgid-Bugs-To: developers@frappe.io\n"
-"POT-Creation-Date: 2026-12-05 11:27+0053\n"
-"PO-Revision-Date: 2026-12-05 11:27+0053\n"
+"POT-Creation-Date: 2026-12-06 20:16+0053\n"
+"PO-Revision-Date: 2026-12-06 20:16+0053\n"
 "Last-Translator: developers@frappe.io\n"
 "Language-Team: developers@frappe.io\n"
 "MIME-Version: 1.0\n"
@@ -26,6 +26,10 @@ msgstr ""
 msgid "API Password"
 msgstr ""
 
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:538
+msgid "All Delivery Notes of a shipment need the same currency."
+msgstr ""
+
 #: erpnext_shipping/erpnext_shipping/doctype/letmeship/letmeship.py:72
 #, python-brace-format
 msgid ""
@@ -38,7 +42,7 @@ msgstr ""
 msgid "An Error occurred while {0}. {1}"
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:370
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:417
 msgid "An error occurred while downloading label from SendCloud"
 msgstr ""
 
@@ -51,9 +55,19 @@ msgstr ""
 msgid "Book shipments with several parcels as one shipment."
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:279
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:296
 #, python-brace-format
 msgid "Cancelled SendCloud shipment IDs: {0}"
+msgstr ""
+
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:569
+#, python-brace-format
+msgid "Company {0}: EORI Number"
+msgstr ""
+
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:576
+#, python-brace-format
+msgid "Company {0}: Tax ID"
 msgstr ""
 
 #: erpnext_shipping/erpnext_shipping/utils.py:67
@@ -69,11 +83,15 @@ msgstr ""
 msgid "Delivery Type"
 msgstr ""
 
+#: erpnext_shipping/custom_fields.py:79
+msgid "EORI Number"
+msgstr ""
+
 #: erpnext_shipping/config/desktop.py:11
 msgid "ERPNext Shipping"
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:256
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:273
 #, python-brace-format
 msgid "Error occurred while creating shipment for parcel {0}:"
 msgstr ""
@@ -88,7 +106,7 @@ msgstr ""
 msgid "Error occurred while updating Shipment: {0}"
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:288
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:305
 msgid "Failed to cancel SendCloud shipment IDs (manual cleanup needed):"
 msgstr ""
 
@@ -108,12 +126,17 @@ msgstr ""
 msgid "Invalid API ID or Password"
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:319
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:336
 #, python-brace-format
 msgid "Invalid JSON response (HTTP {0}): {1}"
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:355
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:588
+#, python-brace-format
+msgid "Item {0}: {1}"
+msgstr ""
+
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:372
 msgid "Label Not Found"
 msgstr ""
 
@@ -136,6 +159,10 @@ msgstr ""
 msgid "LetMeShip rates need parcel dimensions (length, width, height)."
 msgstr ""
 
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:619
+msgid "Missing Customs Data"
+msgstr ""
+
 #: erpnext_shipping/public/js/shipment.js:180
 msgid "Multicollo is enabled in the SendCloud settings. Only SendCloud services that can ship all parcels as one shipment are shown."
 msgstr ""
@@ -153,7 +180,7 @@ msgstr ""
 msgid "No Shipment Services available"
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:219
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:236
 msgid "No parcel data returned from SendCloud."
 msgstr ""
 
@@ -164,7 +191,7 @@ msgstr ""
 msgid "No price available"
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:108
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:109
 msgid "No shipping options found for this destination."
 msgstr ""
 
@@ -243,12 +270,12 @@ msgstr ""
 msgid "Please complete Shipment (ID: {0}) on {1} and Update Tracking."
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:44
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:45
 #, python-brace-format
 msgid "Please enable SendCloud Integration in {0}"
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:353
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:370
 #, python-brace-format
 msgid "Please make sure Shipment (ID: {0}), exists and is a complete Shipment on SendCloud."
 msgstr ""
@@ -279,6 +306,10 @@ msgstr ""
 msgid "Printing Shipping Label"
 msgstr ""
 
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:541
+msgid "Return Delivery Notes are not supported for shipments with customs documents yet."
+msgstr ""
+
 #: erpnext_shipping/public/js/shipment.js:154
 msgid "Select Service to Create Shipment"
 msgstr ""
@@ -286,17 +317,21 @@ msgstr ""
 #. Name of a DocType
 #. Label of a Workspace Sidebar Item
 #: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.json:54
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:105
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:108
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:106
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:109
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:200
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:527
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:538
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:542
 #: erpnext_shipping/workspace_sidebar/shipping.json:36
 msgid "SendCloud"
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:43
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:44
 msgid "SendCloud Settings"
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:489
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:674
 msgid "SendCloud ignores incomplete parcel dimensions; provide length, width, and height or leave all empty."
 msgstr ""
 
@@ -336,6 +371,18 @@ msgstr ""
 msgid "There was an error with the LetMeShip API. HTTP Status Code: {0}"
 msgstr ""
 
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:616
+msgid "This shipment needs customs documents, but some data is missing:"
+msgstr ""
+
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:526
+msgid "This shipment needs customs documents. Please add the Delivery Notes to the Shipment."
+msgstr ""
+
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:198
+msgid "This shipment needs customs documents. For several parcels, please enable Multicollo in the SendCloud settings."
+msgstr ""
+
 #: erpnext_shipping/public/js/shipment.js:29
 msgid "Track Status"
 msgstr ""
@@ -353,16 +400,16 @@ msgstr ""
 msgid "URL Reference"
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:331
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:348
 #, python-brace-format
 msgid "Unexpected cancel response: {0}"
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:235
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:252
 msgid "Unexpected error. See Error Log."
 msgstr ""
 
-#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:313
+#: erpnext_shipping/erpnext_shipping/doctype/sendcloud/sendcloud.py:330
 #, python-brace-format
 msgid "Unexpected response (HTTP {0}): {1}"
 msgstr ""
