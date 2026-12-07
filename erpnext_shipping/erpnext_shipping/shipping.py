@@ -156,6 +156,7 @@ def create_shipment(
 			shipment_parcel=shipment_parcel,
 			delivery_contact=delivery_contact,
 			service_info=service_info,
+			delivery_notes=delivery_notes,
 		)
 
 	if shipment_info:
@@ -208,16 +209,23 @@ def print_shipping_label(shipment: str):
 			file_url = save_label_as_attachment(shipment, content, i)
 			shipping_label.append(file_url)
 
+		# The customs documents have to go with the parcel, so print them along with the label
+		for document_type, i, content in sendcloud.get_customs_documents(shipment_id):
+			file_url = save_label_as_attachment(shipment, content, i, document_type)
+			shipping_label.append(file_url)
+
 	return shipping_label
 
 
-def save_label_as_attachment(shipment: str, content: bytes, index: int = None) -> str:
-	"""Store label as attachment to Shipment and return the URL."""
+def save_label_as_attachment(
+	shipment: str, content: bytes, index: int | None = None, document_type: str = "label"
+) -> str:
+	"""Store label or another shipping document as attachment to Shipment and return the URL."""
 	attachment = frappe.new_doc("File")
 	if index is not None:
-		attachment.file_name = f"label_{shipment}_{index}.pdf"
+		attachment.file_name = f"{document_type}_{shipment}_{index}.pdf"
 	else:
-		attachment.file_name = f"label_{shipment}.pdf"
+		attachment.file_name = f"{document_type}_{shipment}.pdf"
 	attachment.content = content
 	attachment.folder = "Home/Attachments"
 	attachment.attached_to_doctype = "Shipment"

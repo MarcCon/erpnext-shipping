@@ -6,6 +6,7 @@ import re
 
 import frappe
 import requests
+from erpnext.stock.doctype.item.item import get_uom_conv_factor
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
@@ -138,6 +139,7 @@ class SendCloudUtils:
 		service_info,
 		shipment_parcel,
 		delivery_company_name=None,
+		delivery_notes=None,
 	):
 		if not self.enabled or not self.api_key or not self.api_secret:
 			return []
@@ -188,6 +190,24 @@ class SendCloudUtils:
 				},
 			},
 		}
+
+		if service_info.get("export_documents"):
+			# We don't know which goods are in which parcel. Without multicollo, each parcel would be
+			# a separate shipment that needs its own customs documents with exactly its contents.
+			if len(parcels) > 1 and not service_info.get("multicollo"):
+				frappe.throw(
+					_(
+						"This shipment needs customs documents. For several parcels, please enable Multicollo in the SendCloud settings."
+					),
+					title=_("SendCloud"),
+				)
+
+			customs_information, parcel_items = self.get_customs_data(
+				shipment, delivery_notes, delivery_address.country_code.upper()
+			)
+			payload["customs_information"] = customs_information
+			# One customs declaration for the whole multicollo shipment, so all items go with the first parcel
+			parcels[0]["parcel_items"] = parcel_items
 
 		# Multicollo: all parcels are announced together as one shipment with the carrier.
 		# Otherwise, each parcel is announced as a separate shipment.
@@ -359,6 +379,36 @@ class SendCloudUtils:
 
 		return label_urls
 
+	def get_customs_documents(self, shipment_id: str) -> list[tuple[str, int, bytes]]:
+		"""Return the customs documents of the parcels, e.g. CN23 or commercial invoice.
+
+		Each document is returned as (document type, parcel index, PDF content).
+		"""
+		documents = []
+		for index, parcel_id in enumerate(shipment_id.split(", "), start=1):
+			try:
+				response = requests.get(
+					f"{PARCELS_URL}/{parcel_id}",
+					auth=(self.api_key, self.api_secret),
+					headers={"Accept": "application/json"},
+				)
+				response.raise_for_status()
+				for document in response.json()["parcel"]["documents"]:
+					if document["type"] == "label":
+						continue
+
+					pdf = requests.get(
+						document["link"],
+						auth=(self.api_key, self.api_secret),
+						headers={"Accept": "application/pdf"},
+					)
+					pdf.raise_for_status()
+					documents.append((document["type"], index, pdf.content))
+			except Exception:
+				show_error_alert("downloading SendCloud customs documents")
+
+		return documents
+
 	def download_label(self, label_url: str):
 		"""Download label from SendCloud."""
 		try:
@@ -423,6 +473,7 @@ class SendCloudUtils:
 		available_service.service_name = service["name"]
 		available_service.service_id = service["code"]
 		available_service.multicollo = multicollo
+		available_service.export_documents = (service.get("requirements") or {}).get("export_documents")
 
 		quotes = service.get("quotes", [])
 		if quotes:
@@ -470,6 +521,144 @@ class SendCloudUtils:
 			}
 
 		return data
+
+	def get_customs_data(self, shipment: str, delivery_notes: list[str] | None, receiver_country_code: str):
+		"""Return customs information and parcel items, built from the Delivery Notes of the Shipment."""
+		if not delivery_notes:
+			frappe.throw(
+				_("This shipment needs customs documents. Please add the Delivery Notes to the Shipment."),
+				title=_("SendCloud"),
+			)
+
+		delivery_note_rows = frappe.get_all(
+			"Delivery Note",
+			filters={"name": ["in", delivery_notes]},
+			fields=["name", "company", "currency", "tax_id", "is_return", "posting_date"],
+			order_by="name",
+		)
+		first_delivery_note = delivery_note_rows[0]
+		if len({row.currency for row in delivery_note_rows}) > 1:
+			frappe.throw(_("All Delivery Notes of a shipment need the same currency."), title=_("SendCloud"))
+		if any(row.is_return for row in delivery_note_rows):
+			frappe.throw(
+				_("Return Delivery Notes are not supported for shipments with customs documents yet."),
+				title=_("SendCloud"),
+			)
+
+		items = frappe.get_all(
+			"Delivery Note Item",
+			filters={"parenttype": "Delivery Note", "parent": ["in", delivery_notes]},
+			fields=[
+				"name",
+				"item_code",
+				"item_name",
+				"stock_qty",
+				"net_amount",
+				"weight_per_unit",
+				"weight_uom",
+				"item_code.customs_tariff_number",
+				"item_code.country_of_origin",
+			],
+			order_by="parent, idx",
+		)
+		country_codes = dict(frappe.get_all("Country", fields=["name", "code"], as_list=True))
+
+		company = frappe.db.get_value(
+			"Company", first_delivery_note.company, ["tax_id", "eori_number", "country"], as_dict=True
+		)
+
+		missing_data = []
+		if not company.eori_number:
+			missing_data.append(_("Company {0}: EORI Number").format(first_delivery_note.company))
+		# SendCloud requires the sender's VAT number for commercial exports. We always declare a
+		# commercial export type (B2B or B2C).
+		if not company.tax_id:
+			missing_data.append(_("Company {0}: Tax ID").format(first_delivery_note.company))
+
+		parcel_items = []
+		for item in items:
+			# Zero if the weight or the conversion factor to kg is missing
+			weight_per_unit_in_kg = flt(item.weight_per_unit) * flt(
+				get_uom_conv_factor(item.weight_uom, "Kg")
+			)
+
+			missing_fields = [
+				label
+				for label, value in (
+					(_("Customs Tariff Number"), item.customs_tariff_number),
+					(_("Country of Origin"), item.country_of_origin),
+					(_("Weight Per Unit"), weight_per_unit_in_kg),
+				)
+				if not value
+			]
+			if missing_fields:
+				missing_data.append(_("Item {0}: {1}").format(item.item_code, ", ".join(missing_fields)))
+				continue
+
+			quantity = item.stock_qty
+			total_amount = item.net_amount
+			if not quantity.is_integer():
+				# SendCloud only accepts whole quantities, so declare the row as one unit
+				weight_per_unit_in_kg *= quantity
+				quantity = 1
+
+			parcel_items.append(
+				{
+					"item_id": item.name,
+					"sku": item.item_code,
+					"description": item.item_name[:255],
+					"quantity": int(quantity),
+					"weight": {"value": flt(weight_per_unit_in_kg, WEIGHT_DECIMALS), "unit": "kg"},
+					"price": {
+						"value": str(flt(total_amount / quantity, CURRENCY_DECIMALS)),
+						"currency": first_delivery_note.currency,
+					},
+					"hs_code": item.customs_tariff_number,
+					"origin_country": country_codes[item.country_of_origin].upper(),
+				}
+			)
+
+		if missing_data:
+			frappe.throw(
+				_("This shipment needs customs documents, but some data is missing:")
+				+ "<br>"
+				+ "<br>".join(missing_data),
+				title=_("Missing Customs Data"),
+			)
+
+		shipment_type = frappe.db.get_value("Shipment", shipment, "shipment_type")
+		if shipment_type == "Documents":
+			export_reason = "documents"
+		else:
+			export_reason = "commercial_goods"
+
+		sender_country_code = country_codes[company.country].upper()
+		sender_tax_numbers = [
+			{"name": "EORI", "country_code": sender_country_code, "value": company.eori_number},
+			{"name": "VAT", "country_code": sender_country_code, "value": company.tax_id},
+		]
+
+		receiver_tax_numbers = []
+		if first_delivery_note.tax_id:
+			receiver_tax_numbers.append(
+				{"name": "VAT", "country_code": receiver_country_code, "value": first_delivery_note.tax_id}
+			)
+
+		customs_information = {
+			# The commercial invoice is created by SendCloud or the carrier. It refers to the Delivery Note,
+			# because the Sales Invoice is often created after shipping.
+			"invoice_number": first_delivery_note.name,
+			"invoice_date": str(first_delivery_note.posting_date),
+			"export_reason": export_reason,
+			"export_type": "commercial_b2b" if first_delivery_note.tax_id else "commercial_b2c",
+			"tax_numbers": {
+				"sender": sender_tax_numbers,
+				"receiver": receiver_tax_numbers,
+				"importer_of_record": [],
+			},
+		}
+
+		return customs_information, parcel_items
 
 	def extract_house_number(self, address):
 		pattern = r"\b\d+[/-]?\w*(?:-\d+\w*)?\b"
