@@ -3,6 +3,15 @@ from .utils import identity as _
 
 def get_custom_fields():
 	return {
+		"Company": [
+			{
+				"fieldname": "eori_number",
+				"label": _("EORI Number"),
+				"fieldtype": "Data",
+				"translatable": 0,
+				"insert_after": "tax_id",
+			},
+		],
 		"Delivery Note": [
 			{
 				"fieldname": "shipping_sec_break",
@@ -72,7 +81,7 @@ def get_custom_fields():
 				"translatable": 0,
 				"insert_after": "tracking_status",
 			},
-		]
+		],
 	}
 
 
